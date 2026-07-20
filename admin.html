@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vishnu Rentals — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     CHANGE THE ADMIN PASSWORD HERE. This is a simple client-side
+     gate to keep casual visitors out of the panel — it is NOT
+     real security (anyone who reads this file's source can see
+     the password). Don't reuse an important password here.
+     ============================================================ */
+  :root{ --pw:'vishnu2026'; }
+</style>
+<style>
+  :root{
+    --navy-deep:#0e1730; --navy:#182548; --indigo:#24356b;
+    --ivory:#f6f3ea; --ivory-dim:#eae5d6; --slate:#5c6479;
+    --amber:#d9a441; --amber-bright:#eabb5e; --white:#ffffff;
+    --line:rgba(14,23,48,0.12); --red:#c2453a; --green:#3f8a5c;
+    --font-display:'Bricolage Grotesque', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{ font-family:var(--font-body); background:var(--ivory-dim); color:var(--navy-deep); }
+  a{ color:inherit; }
+  button{ font-family:inherit; cursor:pointer; border:none; }
+  input, select{ font-family:inherit; }
+
+  /* ---------- login gate ---------- */
+  #gate{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(120% 90% at 78% 15%, var(--indigo) 0%, var(--navy) 45%, var(--navy-deep) 100%);
+  }
+  .gate-card{
+    background:var(--ivory); padding:40px 36px; border-radius:16px; width:100%; max-width:360px;
+    box-shadow:0 30px 60px rgba(0,0,0,0.35);
+  }
+  .gate-card .mark{
+    width:44px; height:44px; border-radius:10px; background:var(--navy-deep); color:var(--amber);
+    font-family:var(--font-mono); font-weight:800; display:flex; align-items:center; justify-content:center; margin-bottom:18px;
+  }
+  .gate-card h1{ font-family:var(--font-display); font-size:1.4rem; }
+  .gate-card p{ color:var(--slate); font-size:0.9rem; margin-top:6px; }
+  .gate-card input{
+    margin-top:20px; width:100%; padding:12px 14px; border:1.5px solid var(--line); border-radius:8px; font-size:0.95rem;
+  }
+  .gate-card input:focus{ outline:2px solid var(--amber); border-color:var(--amber); }
+  .gate-card button{
+    margin-top:14px; width:100%; background:var(--navy-deep); color:var(--ivory);
+    padding:13px; border-radius:9px; font-weight:700;
+  }
+  .google-btn{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    background:var(--white) !important; color:var(--navy-deep) !important;
+    border:1.5px solid var(--line);
+  }
+  .google-btn:hover{ border-color:var(--navy-deep); }
+  .gate-error{ color:var(--red); font-size:0.85rem; margin-top:10px; display:none; }
+
+  /* ---------- dashboard shell ---------- */
+  #dashboard{ display:none; }
+  header{
+    background:var(--navy-deep); color:var(--ivory); padding:18px 0;
+    position:sticky; top:0; z-index:10;
+  }
+  header .wrap{ display:flex; align-items:center; justify-content:space-between; }
+  .brand{ display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700; }
+  .brand .mark{
+    width:32px; height:32px; border-radius:8px; background:var(--amber); color:var(--navy-deep);
+    font-family:var(--font-mono); font-weight:800; font-size:0.85rem; display:flex; align-items:center; justify-content:center;
+  }
+  header nav{ display:flex; gap:10px; align-items:center; }
+  header nav a{
+    font-size:0.85rem; color:rgba(246,243,234,0.75); font-weight:600; text-decoration:none;
+    padding:9px 14px; border-radius:7px;
+  }
+  header nav a.view-site{ background:var(--amber); color:var(--navy-deep); }
+  header nav button{ background:none; color:rgba(246,243,234,0.6); font-size:0.85rem; }
+
+  .wrap{ max-width:960px; margin:0 auto; padding:0 28px; }
+  main{ padding:40px 0 100px; }
+
+  .save-bar{
+    position:sticky; top:64px; z-index:9; background:var(--ivory-dim);
+    padding:14px 0; margin-bottom:28px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  }
+  .save-bar .status{ font-size:0.85rem; color:var(--slate); }
+  .save-bar .status.ok{ color:var(--green); font-weight:600; }
+  .btn{
+    padding:11px 20px; border-radius:8px; font-weight:700; font-size:0.88rem; display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-primary{ background:var(--navy-deep); color:var(--ivory); }
+  .btn-primary:hover{ background:var(--indigo); }
+  .btn-outline{ background:var(--white); color:var(--navy-deep); border:1.5px solid var(--line); }
+  .btn-outline:hover{ border-color:var(--navy-deep); }
+  .btn-danger{ background:none; color:var(--red); border:1.5px solid var(--red); }
+
+  .panel{
+    background:var(--white); border:1px solid var(--line); border-radius:16px; padding:30px; margin-bottom:26px;
+  }
+  .panel h2{ font-family:var(--font-display); font-size:1.2rem; }
+  .panel .sub{ color:var(--slate); font-size:0.85rem; margin-top:4px; margin-bottom:22px; }
+
+  .field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field.full{ grid-column:1 / -1; }
+  .field label{ font-size:0.78rem; font-weight:700; letter-spacing:0.02em; color:var(--navy-deep); }
+  .field input, .field select{
+    padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; font-size:0.9rem; background:var(--ivory);
+  }
+  .field input:focus, .field select:focus{ outline:none; border-color:var(--amber); background:var(--white); }
+
+  .car-item{ border:1.5px dashed var(--line); border-radius:12px; padding:22px; margin-bottom:18px; position:relative; }
+  .car-item .car-item-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .car-item .car-item-head span{ font-family:var(--font-mono); font-size:0.78rem; color:var(--slate); font-weight:700; }
+  .remove-btn{ color:var(--red); font-size:0.8rem; font-weight:700; }
+  .thumb{
+    width:100%; aspect-ratio:16/9; border-radius:8px; background:var(--ivory-dim); margin-top:10px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--slate); font-size:0.78rem;
+  }
+  .thumb img{ width:100%; height:100%; object-fit:cover; }
+
+  #add-car{ width:100%; padding:14px; border:1.5px dashed var(--slate); border-radius:12px; color:var(--slate); font-weight:600; font-size:0.9rem; }
+  #add-car:hover{ border-color:var(--navy-deep); color:var(--navy-deep); }
+
+  .upload-btn{
+    display:inline-flex; align-items:center; gap:8px; margin-top:8px;
+    background:var(--navy-deep); color:var(--ivory); font-weight:700; font-size:0.84rem;
+    padding:10px 16px; border-radius:8px; cursor:pointer; width:fit-content;
+  }
+  .upload-btn:hover{ background:var(--indigo); }
+  .upload-status{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    font-size:0.86rem; color:var(--green); font-weight:600;
+    padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--ivory);
+  }
+  .link-btn{ color:var(--slate); font-weight:600; font-size:0.8rem; text-decoration:underline; background:none; }
+  .upload-progress{ font-size:0.8rem; color:var(--slate); margin-top:6px; display:none; }
+  .upload-hint{ font-size:0.78rem; color:var(--slate); margin-top:8px; line-height:1.5; }
+  .upload-hint code{ background:var(--ivory-dim); padding:1px 5px; border-radius:4px; }
+
+  .io-row{ display:flex; gap:12px; flex-wrap:wrap; }
+  textarea#json-box{
+    width:100%; height:180px; margin-top:14px; padding:12px; border:1.5px solid var(--line); border-radius:8px;
+    font-family:var(--font-mono); font-size:0.8rem; background:var(--ivory); display:none;
+  }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="mark">VR</div>
+    <h1>Admin sign-in</h1>
+    <p>Enter the admin password to manage the fleet and contact details.</p>
+    <input id="pw-input" type="password" placeholder="Password" autofocus>
+    <button onclick="tryLogin()">Sign in</button>
+    <p class="gate-error" id="gate-error">Incorrect password — try again.</p>
+  </div>
+</div>
+
+<div id="dashboard">
+  <header>
+    <div class="wrap">
+      <div class="brand"><span class="mark">VR</span> <span id="admin-brand-name">Vishnu Rentals</span> · Admin</div>
+      <nav>
+        <a class="view-site" href="index.html" target="_blank">View live site ↗</a>
+        <button onclick="logout()">Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="save-bar">
+      <div class="status" id="save-status">No unsaved changes.</div>
+      <button class="btn btn-primary" onclick="saveAll()">Save changes</button>
+    </div>
+
+    <section class="panel">
+      <h2>Website name</h2>
+      <p class="sub">This is your business name as shown on the site — nav bar, footer, page title, and booking messages all update automatically.</p>
+      <div class="field-grid">
+        <div class="field full"><label for="site-name">Business / website name</label><input id="site-name" type="text" placeholder="Vishnu Rentals"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Contact & business details</h2>
+      <p class="sub">Shown in the Contact section and used to build the WhatsApp booking link.</p>
+      <div class="field-grid">
+        <div class="field"><label for="c-phone">Phone / WhatsApp (display)</label><input id="c-phone" type="text" placeholder="+91 90000 00000"></div>
+        <div class="field"><label for="c-wa">WhatsApp number (digits only, country code first)</label><input id="c-wa" type="text" placeholder="919000000000"></div>
+        <div class="field"><label for="c-email">Email</label><input id="c-email" type="email" placeholder="book@vishnurentals.in"></div>
+        <div class="field"><label for="c-hours">Available hours</label><input id="c-hours" type="text" placeholder="7:00 AM – 11:00 PM, all days"></div>
+        <div class="field full"><label for="c-address">Based in / address</label><input id="c-address" type="text" placeholder="City, State"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Pricing section</h2>
+      <p class="sub">Every line shown on the homepage's pricing block and the short "best price" line under the hero buttons.</p>
+      <div class="field-grid">
+        <div class="field full"><label for="p-tagline">Hero tagline (under the buttons)</label><input id="p-tagline" type="text" placeholder="We beat any comparable quote — just ask."></div>
+        <div class="field full"><label for="p-title">Pricing section heading</label><input id="p-title" type="text" placeholder="We give you the best price in town"></div>
+        <div class="field full"><label for="p-desc">Pricing section description</label><input id="p-desc" type="text" placeholder="Starting rate below is for a single day..."></div>
+        <div class="field"><label for="p-amount">Starting price (₹ per day)</label><input id="p-amount" type="number" placeholder="2000"></div>
+        <div class="field"><label for="p-badge">Price badge text</label><input id="p-badge" type="text" placeholder="Best price, negotiable"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Fleet</h2>
+      <p class="sub">Add, edit, or remove cars. Upload a photo straight from your phone or computer — no folders needed — or paste an image link instead.</p>
+      <div id="car-list"></div>
+      <button id="add-car" onclick="addCar()">+ Add a car</button>
+    </section>
+
+    <section class="panel">
+      <h2>Backup</h2>
+      <p class="sub">Export your current setup as a file to keep safe, or paste one back in to restore it — useful when moving to a new browser or device.</p>
+      <div class="io-row">
+        <button class="btn btn-outline" onclick="exportJSON()">Export as file</button>
+        <button class="btn btn-outline" onclick="toggleImportBox()">Import from text</button>
+        <button class="btn btn-danger" onclick="resetDefaults()">Reset to defaults</button>
+      </div>
+      <textarea id="json-box" placeholder="Paste exported JSON here, then click Load below."></textarea>
+      <button class="btn btn-primary" id="load-json-btn" style="display:none;margin-top:12px;" onclick="loadFromBox()">Load pasted data</button>
+    </section>
+  </main>
+</div>
+
+<script>
+const STORAGE_KEY = "vishnuRentalsConfig";
+const SESSION_KEY = "vishnuRentalsAdminSession";
+const ADMIN_PASSWORD = "vishnu2026"; // change this to your own password
+
+const DEFAULT_CONFIG = {
+  siteName: "Vishnu Rentals",
+  contact: {
+    phone: "+91 90000 00000",
+    whatsapp: "919000000000",
+    email: "book@vishnurentals.in",
+    address: "Nankramguda, Hyderabad, Telangana",
+    hours: "7:00 AM – 11:00 PM, all days"
+  },
+  pricing: {
+    tagline: "We beat any comparable quote — just ask.",
+    title: "We give you the best price in town",
+    description: "Starting rate below is for a single day, in-city. Weekly and outstation bookings get better rates, and if you've found a cheaper quote elsewhere, tell us — we'll try to match or beat it.",
+    amount: "2000",
+    badge: "Best price, negotiable"
+  },
+  cars: [
+    { name: "Maruti Suzuki Dzire", image: "images/dzire.png", tag: "Available now", price: 2000, transmission: "Manual", seats: "5 seats", fuel: "Petrol" },
+    { name: "Hatchback — compact city car", image: "", tag: "Add photo", price: 1400, transmission: "Manual", seats: "5 seats", fuel: "Petrol" },
+    { name: "SUV — for longer trips", image: "", tag: "Add photo", price: 2800, transmission: "Manual", seats: "7 seats", fuel: "Diesel" }
+  ]
+};
+
+let config = null;
+
+function tryLogin(){
+  const val = document.getElementById('pw-input').value;
+  if(val === ADMIN_PASSWORD){
+    sessionStorage.setItem(SESSION_KEY, '1');
+    enterDashboard();
+  }else{
+    document.getElementById('gate-error').style.display = 'block';
+  }
+}
+document.getElementById('pw-input').addEventListener('keydown', e => { if(e.key === 'Enter') tryLogin(); });
+
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('gate').style.display = 'flex';
+  document.getElementById('pw-input').value = '';
+}
+
+function enterDashboard(){
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  loadConfig();
+  render();
+}
+
+if(sessionStorage.getItem(SESSION_KEY) === '1'){ enterDashboard(); }
+
+function loadConfig(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    config = raw ? Object.assign(JSON.parse(JSON.stringify(DEFAULT_CONFIG)), JSON.parse(raw)) : JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  }catch(e){
+    config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  }
+}
+
+function render(){
+  document.getElementById('site-name').value = config.siteName || '';
+  const name = config.siteName || DEFAULT_CONFIG.siteName;
+  document.getElementById('admin-brand-name').textContent = name;
+  document.title = name + ' — Admin';
+  document.getElementById('c-phone').value = config.contact.phone || '';
+  document.getElementById('c-wa').value = config.contact.whatsapp || '';
+  document.getElementById('c-email').value = config.contact.email || '';
+  document.getElementById('c-hours').value = config.contact.hours || '';
+  document.getElementById('c-address').value = config.contact.address || '';
+
+  config.pricing = config.pricing || JSON.parse(JSON.stringify(DEFAULT_CONFIG.pricing));
+  document.getElementById('p-tagline').value = config.pricing.tagline || '';
+  document.getElementById('p-title').value = config.pricing.title || '';
+  document.getElementById('p-desc').value = config.pricing.description || '';
+  document.getElementById('p-amount').value = config.pricing.amount || '';
+  document.getElementById('p-badge').value = config.pricing.badge || '';
+
+  const list = document.getElementById('car-list');
+  list.innerHTML = config.cars.map((car, i) => `
+    <div class="car-item" data-i="${i}">
+      <div class="car-item-head">
+        <span>CAR ${i + 1}</span>
+        <button class="remove-btn" onclick="removeCar(${i})">Remove</button>
+      </div>
+      <div class="field-grid">
+        <div class="field full"><label>Name</label><input data-field="name" data-i="${i}" value="${escapeAttr(car.name)}"></div>
+        <div class="field full">
+          <label>Photo</label>
+          ${car.image && car.image.startsWith('data:')
+            ? `<div class="upload-status">✓ Photo uploaded from your device
+                 <button type="button" class="link-btn" onclick="downloadPhoto(${i})">Save as a file for the images folder</button>
+                 <button type="button" class="link-btn" onclick="clearUpload(${i})">Remove, use a link instead</button>
+               </div>`
+            : `<input data-field="image" data-i="${i}" value="${escapeAttr(car.image)}" placeholder="Paste an image URL, or upload below">`
+          }
+          <label class="upload-btn">
+            📷 ${car.image && car.image.startsWith('data:') ? 'Replace photo' : 'Upload photo from device'}
+            <input type="file" accept="image/*" style="display:none" onchange="handleFileUpload(${i}, this.files[0])">
+          </label>
+          ${car.image && car.image.startsWith('data:') ? `<p class="upload-hint">Works right away on this browser. For it to show once the site is hosted online, click "Save as a file" above and drop that file into your <code>images</code> folder — then paste its path (e.g. <code>images/${slugify(car.name)}.jpg</code>) in place of the uploaded photo.</p>` : ''}
+        </div>
+        <div class="field"><label>Price per day (₹)</label><input data-field="price" data-i="${i}" type="number" value="${car.price}"></div>
+        <div class="field"><label>Badge tag</label><input data-field="tag" data-i="${i}" value="${escapeAttr(car.tag)}"></div>
+        <div class="field"><label>Transmission</label><input data-field="transmission" data-i="${i}" value="${escapeAttr(car.transmission)}"></div>
+        <div class="field"><label>Seats</label><input data-field="seats" data-i="${i}" value="${escapeAttr(car.seats)}"></div>
+        <div class="field"><label>Fuel</label><input data-field="fuel" data-i="${i}" value="${escapeAttr(car.fuel)}"></div>
+      </div>
+      <div class="thumb">${car.image ? `<img src="${car.image}" alt="">` : 'No image set'}</div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('input[data-field]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = +inp.dataset.i, f = inp.dataset.field;
+      config.cars[i][f] = f === 'price' ? Number(inp.value || 0) : inp.value;
+      if(f === 'image') render();
+      markDirty();
+    });
+  });
+
+  document.getElementById('site-name').oninput = () => {
+    config.siteName = document.getElementById('site-name').value;
+    markDirty();
+  };
+
+  ['c-phone','c-wa','c-email','c-hours','c-address'].forEach(id => {
+    document.getElementById(id).oninput = () => {
+      config.contact.phone = document.getElementById('c-phone').value;
+      config.contact.whatsapp = document.getElementById('c-wa').value;
+      config.contact.email = document.getElementById('c-email').value;
+      config.contact.hours = document.getElementById('c-hours').value;
+      config.contact.address = document.getElementById('c-address').value;
+      markDirty();
+    };
+  });
+
+  ['p-tagline','p-title','p-desc','p-amount','p-badge'].forEach(id => {
+    document.getElementById(id).oninput = () => {
+      config.pricing.tagline = document.getElementById('p-tagline').value;
+      config.pricing.title = document.getElementById('p-title').value;
+      config.pricing.description = document.getElementById('p-desc').value;
+      config.pricing.amount = document.getElementById('p-amount').value;
+      config.pricing.badge = document.getElementById('p-badge').value;
+      markDirty();
+    };
+  });
+}
+
+function escapeAttr(s){ return (s || '').replace(/"/g, '&quot;'); }
+
+function addCar(){
+  config.cars.push({ name: "New car", image: "", tag: "Add photo", price: 1500, transmission: "Manual", seats: "5 seats", fuel: "Petrol" });
+  render();
+  markDirty();
+}
+function removeCar(i){
+  config.cars.splice(i, 1);
+  render();
+  markDirty();
+}
+
+function clearUpload(i){
+  config.cars[i].image = '';
+  render();
+  markDirty();
+}
+
+function slugify(name){
+  return (name || 'car').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'car';
+}
+
+function downloadPhoto(i){
+  const car = config.cars[i];
+  if(!car.image || !car.image.startsWith('data:')) return;
+  const a = document.createElement('a');
+  a.href = car.image;
+  a.download = slugify(car.name) + '.jpg';
+  a.click();
+}
+
+function handleFileUpload(i, file){
+  if(!file) return;
+  if(!file.type.startsWith('image/')){
+    alert('Please choose an image file (JPG, PNG, or WEBP).');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      // shrink large photos so they save quickly and don't fill up
+      // the browser's storage — final files usually land under 300KB
+      const maxWidth = 1100;
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      config.cars[i].image = dataUrl;
+      render();
+      markDirty();
+    };
+    img.onerror = () => alert('That file could not be read as an image. Try a different photo.');
+    img.src = e.target.result;
+  };
+  reader.onerror = () => alert('Could not read that file — try again.');
+  reader.readAsDataURL(file);
+}
+
+function markDirty(){
+  document.getElementById('save-status').textContent = 'Unsaved changes.';
+  document.getElementById('save-status').classList.remove('ok');
+}
+
+function saveAll(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    const s = document.getElementById('save-status');
+    s.textContent = 'Saved — refresh index.html to see it live.';
+    s.classList.add('ok');
+  }catch(e){
+    alert('Could not save — your browser\'s storage is full. Try replacing one or two large photos with smaller ones, or remove a car.');
+  }
+}
+
+function resetDefaults(){
+  if(!confirm('Reset all cars and contact info back to the built-in defaults? This cannot be undone.')) return;
+  config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+  render();
+  markDirty();
+  document.getElementById('save-status').textContent = 'Reset and saved.';
+  document.getElementById('save-status').classList.add('ok');
+}
+
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'vishnu-rentals-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toggleImportBox(){
+  const box = document.getElementById('json-box');
+  const btn = document.getElementById('load-json-btn');
+  const show = box.style.display !== 'block';
+  box.style.display = show ? 'block' : 'none';
+  btn.style.display = show ? 'inline-flex' : 'none';
+}
+
+function loadFromBox(){
+  try{
+    const parsed = JSON.parse(document.getElementById('json-box').value);
+    if(!parsed.cars || !parsed.contact) throw new Error('Missing cars or contact');
+    config = parsed;
+    render();
+    markDirty();
+    toggleImportBox();
+  }catch(e){
+    alert('That JSON could not be read. Double-check it was copied in full from an export.');
+  }
+}
+</script>
+
+</body>
+</html>
